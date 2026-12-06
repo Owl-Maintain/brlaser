@@ -396,6 +396,14 @@ Option "brlaserDensityAdjust/Toner Density" PickOne AnySetup 10
 }
 
 {
+  ModelName "HL-2170W series"
+  Attribute "NickName" "" "Brother HL-2170W series, $USING"
+  Attribute "1284DeviceID" "" "MFG:Brother;CMD:PJL,PCL,PCLXL;MDL:HL-2170W series;CLS:PRINTER;"
+  Resolution k 1 0 0 0 "300dpi/300 DPI"
+  PCFileName "br2170w.ppd"
+}
+
+{
   ModelName "HL-2220 series"
   Attribute "NickName" "" "Brother HL-2220 series, $USING"
   Attribute "1284DeviceID" "" "MFG:Brother;CMD:PJL,HBP;MDL:HL-2220 series;CLS:PRINTER;"
