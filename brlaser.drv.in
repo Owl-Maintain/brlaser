@@ -45,7 +45,6 @@ Option Resolution PickOne AnySetup 10
   // Choice "300dpi/300 DPI" "<</HWResolution[300 300]/cupsColorSpace 3/cupsBitsPerColor 1/cupsRowCount 0/cupsRowFeed 0/cupsRowStep 0>>setpagedevice"
   *Choice "600dpi/600 DPI" "<</HWResolution[600 600]/cupsColorSpace 3/cupsBitsPerColor 1/cupsRowCount 0/cupsRowFeed 0/cupsRowStep 0>>setpagedevice"
   // Choice "1200dpi/1200 DPI" "<</HWResolution[1200 1200]/cupsColorSpace 3/cupsBitsPerColor 1/cupsRowCount 0/cupsRowFeed 0/cupsRowStep 0>>setpagedevice"
-  Choice "1200x600dpi/HQ1200 (1200x600dpi)" "<</HWResolution[1200 1200]/cupsColorSpace 3/cupsBitsPerColor 1/cupsRowCount 0/cupsRowFeed 0/cupsRowStep 0/cupsInteger12 2>>setpagedevice"
   // Choice "2400x600dpi/HQ1200 (2400x600dpi)" "<</HWResolution[1200 1200]/cupsColorSpace 3/cupsBitsPerColor 1/cupsRowCount 0/cupsRowFeed 0/cupsRowStep 0/cupsInteger12 1>>setpagedevice"
 
 // Supported page sizes.
@@ -99,6 +98,25 @@ Option "brlaserDensityAdjust/Toner Density" PickOne AnySetup 10
   Choice "104/+4 (darker)" "<</cupsInteger11 104>>setpagedevice"
   Choice "105/+5 (darker)" "<</cupsInteger11 105>>setpagedevice"
   Choice "106/+6 (darker)" "<</cupsInteger11 106>>setpagedevice"
+
+// ppdc gives each model the options defined before its block, and a model
+// cannot drop a choice it inherited.  The HL-L2350DW prints HQ1200 pages
+// at twice the size, so it is defined before HQ1200 is added to the
+// Resolution option below; every model after it gets HQ1200 as before.
+// Keep it here.
+{
+  ModelName "HL-L2350DW series"
+  Attribute "NickName" "" "Brother HL-L2350DW series, $USING"
+  Attribute "1284DeviceID" "" "MFG:Brother;CMD:PJL,HBP,URF;MDL:HL-L2350DW series;CLS:PRINTER;CID:Brother Laser Type1;URF:W8,CP1,IS4-1,MT1-3-4-5-8,OB10,PQ3-4-5,RS300-600-1200,V1.4,DM1;"
+  Duplex rotated
+  Resolution k 1 0 0 0 "300dpi/300 DPI"
+  Resolution k 1 0 0 0 "1200dpi/1200 DPI"
+  PCFileName "brl2350d.ppd"
+}
+
+// HQ1200 for all models defined from here on.
+Option Resolution PickOne AnySetup 10
+  Choice "1200x600dpi/HQ1200 (1200x600dpi)" "<</HWResolution[1200 1200]/cupsColorSpace 3/cupsBitsPerColor 1/cupsRowCount 0/cupsRowFeed 0/cupsRowStep 0/cupsInteger12 2>>setpagedevice"
 
 {
   ModelName "Test Driver"
@@ -581,14 +599,6 @@ Option "brlaserDensityAdjust/Toner Density" PickOne AnySetup 10
   Attribute "1284DeviceID" "" "MFG:Brother;CMD:PJL,HBP,URF;MDL:HL-L2340D series;CLS:PRINTER;CID:Brother Laser Type1;URF:W8,CP1,IS4-1,MT1-3-4-5-8,OB10,PQ4,RS300-600,V1.3,DM1;"
   Duplex rotated
   PCFileName "brl2340d.ppd"
-}
-
-{
-  ModelName "HL-L2350DW series"
-  Attribute "NickName" "" "Brother HL-L2350DW series, $USING"
-  Attribute "1284DeviceID" "" "MFG:Brother;CMD:PJL,HBP,URF;MDL:HL-L2350DW series;CLS:PRINTER;CID:Brother Laser Type1;URF:W8,CP1,IS4-1,MT1-3-4-5-8,OB10,PQ3-4-5,RS300-600-1200,V1.4,DM1;"
-  Duplex rotated
-  PCFileName "brl2350d.ppd"
 }
 
 {
