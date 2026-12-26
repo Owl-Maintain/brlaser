@@ -29,33 +29,63 @@ The script installs `/Library/Printers/dcp1610w/Filter/rastertobrlaser`
 the printer's dnssd `_pdl-datastream` service. The existing
 `Brother_DCP_1610W_series` queue is left untouched as a fallback.
 
-Print mode and quality options
-------------------------------
+Print modes and quality options
+-------------------------------
 The PPD requests 8-bit grayscale raster from macOS and the filter performs the
-1-bit conversion itself:
+1-bit conversion itself.
 
-* `brlaserQuality` (Print Mode): `TextSharp` (default) - horizontal unsharp,
-  tone curve (gamma 0.9), clean threshold, no dither: crisp edges for text.
-  `Graphics` - Floyd-Steinberg error diffusion for photos/gray content. In
-  Text mode light gray text (e.g. 25% coverage) is dropped and 50%+ prints
-  solid; use Graphics when gray content matters.
-* `Resolution`: 600 dpi default, 1200x600 HQ1200 choice (unchanged upstream
-  behavior; HQ1200 not validated in this fork - see limitations).
+`brlaserQuality` (Print Mode):
+* `TextSharp` (default) - horizontal unsharp, tone curve (gamma 0.9), clean
+  threshold, no dither: crisp edges for text. Light gray text (e.g. 25%
+  coverage) is dropped and 50%+ prints solid; use another mode for grays.
+* `Graphics` - Floyd-Steinberg error diffusion (legacy smooth mode).
+* `Image` - photos/continuous tone; uses `brlaserImageDither`:
+  `BlueNoise` (default, 128x128 void-and-cluster mask, fine non-periodic
+  grain) or `Atkinson` (6-neighbour 1/8 diffusion, higher contrast, clipped
+  highlights/shadows).
+* `Diagram` - line art/charts; uses `brlaserDiagramScreen`: `BlueNoise`
+  (default) or `ClusteredDot` (45-degree clustered-dot tile). Automatically
+  selects HQ1200 (1200x1200 raster; PJL `RESOLUTION=1200`,
+  `PAPERFEEDSPEED=FULL`).
+* `SmoothGradients` - 45-degree clustered-dot AM screening with dot-gain gamma
+  compensation (`kSmoothGamma = 1.40`): gradual tonal ramps, visible
+  clustered-dot texture.
+* `HighContrast` - zero-dither hard threshold at 50% (gamma 1.0, no
+  sharpening): pure black/white only.
+
+`brlaserImageDither` and `brlaserDiagramScreen` are always visible under
+Printer Features (PPD options have no conditional UI); they only take effect
+in Image/Diagram modes.
+
+Other options:
+* `Resolution`: 600 dpi default, or 1200x600 HQ1200 choice. HQ1200 was
+  validated on the DCP-1610W (same physical scale as 600 dpi; see
+  `measurements/hq1200.md`); `Diagram` selects it automatically.
 * `brlaserEconomode` (Toner save), `brlaserDensityAdjust` (Toner Density),
   MediaType, PageSize, InputSlot.
 * `brlaserLessPaperCurl` (Reduce Paper Curl) and `brlaserFixIntensity`
   (Improve Toner Fixing) map to Brother's `@PJL SET LESSPAPERCURL` and
   `@PJL SET FIXINTENSITYUP`.
 
-Example: `lp -d DCP1610W_brlaser -o brlaserQuality=Graphics file.pdf`
+Examples:
+    lp -d DCP1610W_brlaser -o brlaserQuality=Image file.pdf
+    lp -d DCP1610W_brlaser -o brlaserQuality=Image -o brlaserImageDither=Atkinson file.pdf
+    lp -d DCP1610W_brlaser -o brlaserQuality=Diagram -o brlaserDiagramScreen=ClusteredDot file.pdf
+    lp -d DCP1610W_brlaser -o brlaserQuality=SmoothGradients file.pdf
+    lp -d DCP1610W_brlaser -o brlaserQuality=HighContrast file.pdf
 
 Calibration
 -----------
 `measurements/baseline.md` and `measurements/calibration.md` record printed and
-scanned comparisons (600 dpi scans via `tools/scan-page.m` with ImageCaptureCore)
-against Brother's driver and stock brlaser. `tools/make-test-sheet.swift` /
-`tools/build-test-sheet.sh` generate the typography test sheet. Tuning defaults
-live in `src/tuning.h`.
+scanned comparisons of text sharpness (600 dpi scans via `tools/scan-page.m`
+with ImageCaptureCore) against Brother's driver and stock brlaser.
+`measurements/hq1200.md` records the HQ1200 geometry gate, and
+`measurements/presets.md` the preset validation sheets and dot-gain fit.
+Tools: `tools/make-test-sheet.swift` / `build-test-sheet.sh` (typography),
+`tools/make-ramp-sheet.swift` + `tools/fit_dotgain.py` (dot-gain ramp),
+`tools/make-mode-sheet.swift` (preset sheet), `tools/measure-sheet.py` (scale),
+`tools/gen_screens.cc` (regenerates the blue-noise/clustered-dot tables).
+Tuning defaults live in `src/tuning.h`.
 
 Limitations
 -----------
@@ -64,8 +94,12 @@ Limitations
   (`Brother Scanner.app`).
 * Manual duplex only (the printer has no automatic duplex unit), no AirPrint,
   no color.
-* HQ1200 (1200x600) is left as upstream (known geometry issues upstream); only
-  600 dpi Text/Graphics modes were calibrated here.
+* High-frequency screens (`Image` blue noise/Atkinson, `Diagram` blue noise)
+  show heavy dot gain in midtones/shadows on this engine; `SmoothGradients`
+  dot-gain compensation is a single gamma: residual mean absolute error is
+  ~7.5 coverage points on the calibration ramp because of page-wide density
+  variation (~8-10 points left vs right) and non-linear shadow compression
+  (80% target prints ~95%). A calibrated LUT is a possible follow-up.
 * GPL-2.0-or-later: if you redistribute a binary, provide the source.
 * CUPS warns that printer drivers/PPDs are deprecated; macOS 27 still supports
   them. If a future macOS drops PPD drivers, the filter code can be wrapped in
