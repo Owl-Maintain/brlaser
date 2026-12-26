@@ -13,7 +13,10 @@ the central area of each patch (the printed/scanned content is shifted by
 between the 0% and 100% patches, prints the table and fits a replacement gamma
 by minimising `sum (predicted - target)^2` (grid 0.80..2.00 step 0.01; pairs
 from the print's own gamma: screen coverage `s_i = p_i^gamma_used`, measured
-darkness `m_i`; prediction interpolates `m` at `p_i^gamma_new`).
+darkness `m_i`; prediction interpolates `m` at `p_i^gamma_new`). When the
+optional `gamma_used` argument is omitted the script reads `kSmoothGamma` from
+`src/tuning.h` (so on the final tree the default is 1.40; pass the value
+explicitly when fitting an older scan).
 
 ### Round 1 — initial `kSmoothGamma = 1.30`
 

@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Measure the SmoothGradients ramp print and suggest kSmoothGamma.
 
-Usage: fit_dotgain.py <ramp-scan.png> [gamma_used=1.3]
+Usage: fit_dotgain.py <ramp-scan.png> [gamma_used]
+
+If gamma_used is omitted it is read from kSmoothGamma in src/tuning.h
+(the current tree's value at scan time is what produced the print).
 
 Reads the 600 dpi scan of build/ramp-sheet.pdf (same layout as
 tools/make-ramp-sheet.swift), measures the printed darkness of each 5% patch
@@ -14,6 +17,8 @@ produced by screen coverage s_i = p_i^g0. For a candidate g, predicted
 darkness is m interpolated at s' = p_i^g over the sorted (s_i, m_i) points;
 choose g minimising sum (predicted - p_i)^2.
 """
+import os
+import re
 import sys
 from PIL import Image
 
@@ -72,12 +77,32 @@ def interpolate(points, x):
     return points[-1][1]
 
 
+def tuning_gamma():
+    """Read kSmoothGamma from src/tuning.h next to this script."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    tuning = os.path.join(here, "..", "src", "tuning.h")
+    try:
+        with open(tuning, encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return None
+    m = re.search(r"kSmoothGamma\s*=\s*([0-9]*\.?[0-9]+)", text)
+    return float(m.group(1)) if m else None
+
+
 def main():
     if len(sys.argv) < 2:
-        print("usage: fit_dotgain.py <ramp-scan.png> [gamma_used=1.3]", file=sys.stderr)
+        print("usage: fit_dotgain.py <ramp-scan.png> [gamma_used]", file=sys.stderr)
         sys.exit(2)
     path = sys.argv[1]
-    gamma_used = float(sys.argv[2]) if len(sys.argv) > 2 else 1.3
+    if len(sys.argv) > 2:
+        gamma_used = float(sys.argv[2])
+    else:
+        gamma_used = tuning_gamma()
+        if gamma_used is None:
+            print("cannot read kSmoothGamma from src/tuning.h; pass gamma_used explicitly", file=sys.stderr)
+            sys.exit(2)
+    print(f"gamma_used={gamma_used:.2f}")
     img = Image.open(path).convert("L")
     w, h = img.size
     sx = w / PAGE_W_PT

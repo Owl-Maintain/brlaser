@@ -251,6 +251,54 @@ const lest::test specification[] = {
       EXPECT((o[1] & 0x07u) == 0u);
     }
   },
+
+  "Atkinson and Floyd-Steinberg handle odd and narrow widths", [] {
+    const halftone_options modes[] = {halftone_options::image_atkinson_default(),
+                                      halftone_options::graphics_default()};
+    for (const halftone_options &o : modes) {
+      // Width 1 black row gives the single ink bit in the high bit.
+      row_converter one(1, o);
+      std::vector<uint8_t> black1(1, 255);
+      EXPECT(( one.convert(black1.data()) == vec{0x80} ));
+      for (unsigned w : {1u, 7u, 13u}) {
+        row_converter c(w, o);
+        std::vector<uint8_t> row(w, 128);
+        const unsigned bytes = (w + 7) / 8;
+        const uint8_t unused_mask = static_cast<uint8_t>((1u << (8 - (w % 8 == 0 ? 8 : w % 8))) - 1u);
+        for (int y = 0; y < 16; ++y) {
+          vec out = c.convert(row.data());
+          EXPECT(out.size() == bytes);
+          EXPECT((out.back() & unused_mask) == 0u);
+        }
+      }
+    }
+  },
+
+  "blue noise wraps rows at 128 and columns at 128", [] {
+    row_converter c(129, halftone_options::image_blue_noise_default());
+    std::vector<uint8_t> row(129, 128);
+    vec first = c.convert(row.data());
+    for (int y = 1; y < 128; ++y) {
+      c.convert(row.data());
+    }
+    vec wrapped = c.convert(row.data());
+    EXPECT(wrapped == first);
+    EXPECT(first.size() == 17u);
+    EXPECT((first[16] & 0x80u) == (first[0] & 0x80u));
+  },
+
+  "clustered dot wraps rows at 12 and columns at 12", [] {
+    row_converter c(13, halftone_options::diagram_clustered_default());
+    std::vector<uint8_t> row(13, 128);
+    vec first = c.convert(row.data());
+    for (int y = 1; y < 12; ++y) {
+      c.convert(row.data());
+    }
+    vec wrapped = c.convert(row.data());
+    EXPECT(wrapped == first);
+    EXPECT(first.size() == 2u);
+    EXPECT(((first[1] >> 3) & 1u) == ((first[0] >> 7) & 1u));
+  },
 };
 
 int main() {

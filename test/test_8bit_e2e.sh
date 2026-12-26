@@ -1,10 +1,11 @@
 #!/bin/bash
 # End-to-end checks for rastertobrlaser on generated CUPS rasters.
-# Usage: test_8bit_e2e.sh <rastertobrlaser> <mkrast8> <workdir>
+# Usage: test_8bit_e2e.sh <rastertobrlaser> <mkrast8> <workdir> <brdecode>
 set -euo pipefail
 FILTER="$1"
 MKRAST="$2"
 WORK="$3"
+BRDECODE="$4"
 TMP="$WORK/e2e"
 rm -rf "$TMP"
 mkdir -p "$TMP"
@@ -155,6 +156,22 @@ set -e
 [ "$rc_dc2" -eq 0 ] && grep -q 'PAGE: 1 1' "$TMP/err_diag_cl2" || { echo "case12: Diagram ClusteredDot failed"; cat "$TMP/err_diag_cl2"; exit 1; }
 if cmp -s "$TMP/out_diag_bn.prn" "$TMP/out_diag_cl2.prn"; then
   echo "case12: Diagram screens identical"; exit 1
+fi
+
+# Case 13: a two-page mask-mode job restarts the screen phase on page 2
+# (page 1 and page 2 decoded bitmaps must be identical).
+"$MKRAST" "$TMP/two_bn.raster" 64 32 128 8 2 0 0 2 0 0
+set +e
+"$FILTER" 1 tester job 1 "" "$TMP/two_bn.raster" > "$TMP/two_bn.prn" 2> "$TMP/err_two_bn"
+rc=$?
+set -e
+[ "$rc" -eq 0 ] || { echo "case13: filter failed (exit $rc)"; cat "$TMP/err_two_bn"; exit 1; }
+grep -q 'PAGE: 1 1' "$TMP/err_two_bn" || { echo "case13: missing page 1"; cat "$TMP/err_two_bn"; exit 1; }
+grep -q 'PAGE: 2 1' "$TMP/err_two_bn" || { echo "case13: missing page 2"; cat "$TMP/err_two_bn"; exit 1; }
+"$BRDECODE" "$TMP/two_bn.prn" > /dev/null 2> "$TMP/br_two.err"
+[ -f "$TMP/two_bn.prn-1.pbm" ] && [ -f "$TMP/two_bn.prn-2.pbm" ] || { echo "case13: brdecode produced no page bitmaps"; cat "$TMP/br_two.err"; exit 1; }
+if ! cmp -s "$TMP/two_bn.prn-1.pbm" "$TMP/two_bn.prn-2.pbm"; then
+  echo "case13: page 2 screen phase differs from page 1"; exit 1
 fi
 
 echo "test_8bit_e2e: OK"

@@ -193,7 +193,7 @@ target_compile_options(rastertobrlaser PRIVATE ${CUPS_CFLAGS})
 target_link_libraries(rastertobrlaser ${CUPS_LIBS})
 target_link_libraries(rastertobrlaser ${CUPS_LDFLAGS})
 
-add_executable(brdecode EXCLUDE_FROM_ALL src/brdecode.cc)
+add_executable(brdecode src/brdecode.cc)
 add_executable(test_lest test/test_lest.cc)
 add_executable(test_line test/test_line.cc src/line.cc)
 add_executable(test_block test/test_block.cc)
@@ -214,11 +214,11 @@ add_test(test_job test_job)
 add_test(test_halftone test_halftone)
 add_test(test_screens test_screens)
 add_test(NAME test_ppd COMMAND test_ppd ${CMAKE_BINARY_DIR}/ppd/br1610.ppd)
-add_test(NAME test_8bit_e2e COMMAND bash ${CMAKE_SOURCE_DIR}/test/test_8bit_e2e.sh $<TARGET_FILE:rastertobrlaser> $<TARGET_FILE:mkrast8> ${CMAKE_BINARY_DIR})
+add_test(NAME test_8bit_e2e COMMAND bash ${CMAKE_SOURCE_DIR}/test/test_8bit_e2e.sh $<TARGET_FILE:rastertobrlaser> $<TARGET_FILE:mkrast8> ${CMAKE_BINARY_DIR} $<TARGET_FILE:brdecode>)
 
 # Autotools-style "make check" command
 add_custom_target(check COMMAND ${CMAKE_CTEST_COMMAND})
-add_dependencies(check test_lest test_line test_block test_job test_halftone test_screens mkrast8)
+add_dependencies(check test_lest test_line test_block test_job test_halftone test_screens mkrast8 brdecode)
 
 
 # Installation
