@@ -202,6 +202,8 @@ add_executable(test_halftone test/test_halftone.cc src/halftone.cc)
 add_executable(mkrast8 test/mkrast8.c)
 target_link_libraries(mkrast8 ${CUPS_LIBS})
 add_executable(test_screens test/test_screens.cc)
+add_executable(test_ppd test/test_ppd.cc)
+target_link_libraries(test_ppd ${CUPS_LIBS})
 add_executable(gen_screens EXCLUDE_FROM_ALL tools/gen_screens.cc)
 
 enable_testing()
@@ -211,6 +213,7 @@ add_test(test_block test_block)
 add_test(test_job test_job)
 add_test(test_halftone test_halftone)
 add_test(test_screens test_screens)
+add_test(NAME test_ppd COMMAND test_ppd ${CMAKE_BINARY_DIR}/ppd/br1610.ppd)
 add_test(NAME test_8bit_e2e COMMAND bash ${CMAKE_SOURCE_DIR}/test/test_8bit_e2e.sh $<TARGET_FILE:rastertobrlaser> $<TARGET_FILE:mkrast8> ${CMAKE_BINARY_DIR})
 
 # Autotools-style "make check" command
