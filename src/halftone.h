@@ -26,6 +26,12 @@
 enum class halftone_mode : uint8_t {
   text_sharp = 0,
   graphics = 1,
+  image_blue_noise = 2,
+  image_atkinson = 3,
+  diagram_blue_noise = 4,
+  diagram_clustered = 5,
+  smooth_gradients = 6,
+  high_contrast = 7,
 };
 
 // Kept a C++11 aggregate (fields only, static factories) so callers and tests
@@ -38,6 +44,12 @@ struct halftone_options {
 
   static halftone_options text_default();
   static halftone_options graphics_default();
+  static halftone_options image_blue_noise_default();
+  static halftone_options image_atkinson_default();
+  static halftone_options diagram_blue_noise_default();
+  static halftone_options diagram_clustered_default();
+  static halftone_options smooth_gradients_default();
+  static halftone_options high_contrast_default();
 };
 
 // Converts one row of 8-bit grayscale (0 = white ... 255 = black) into a
@@ -58,6 +70,9 @@ class row_converter {
  private:
   void convert_text(const uint8_t *gray_row);
   void convert_graphics(const uint8_t *gray_row);
+  void convert_blue_noise(const uint8_t *gray_row);
+  void convert_cluster(const uint8_t *gray_row);
+  void convert_atkinson(const uint8_t *gray_row);
 
   unsigned width_px_;
   halftone_options options_;
@@ -65,7 +80,9 @@ class row_converter {
   std::vector<uint8_t> lut_;
   std::vector<int> cur_err_;
   std::vector<int> next_err_;
+  std::vector<int> next2_err_;
   bool reverse_;
+  unsigned row_;
 };
 
 #endif  // HALFTONE_H

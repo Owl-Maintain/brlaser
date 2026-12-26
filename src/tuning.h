@@ -20,6 +20,11 @@ constexpr unsigned kTextThreshold = 128;
 // Graphics (smooth) mode: tone-curve gamma before error diffusion.
 constexpr double kGraphicsGamma = 1.0;
 
+// Smooth gradients mode: dot-gain compensation gamma applied before the
+// clustered-dot screen (higher = lighter midtones). Initial value from prior
+// art; calibrated on the DCP-1610W in Task 6.
+constexpr double kSmoothGamma = 1.3;
+
 }  // namespace tuning
 
 #endif  // TUNING_H
