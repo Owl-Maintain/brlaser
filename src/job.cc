@@ -73,8 +73,9 @@ void job::end_job() {
 void job::write_page_header() {
   fprintf(out_, "\033%%-12345X@PJL\n");
   if (page_params_.ras1200) {
-    fprintf(out_, "@PJL SET RAS1200MODE = TRUE\n");
-    fprintf(out_, "@PJL SET RESOLUTION = 600\n");
+    // DCP-1610W HQ1200 (2400x600): mirrors Brother's own filter output.
+    fprintf(out_, "@PJL SET RESOLUTION = 1200\n");
+    fprintf(out_, "@PJL SET PAPERFEEDSPEED = FULL\n");
   } else {
     fprintf(out_, "@PJL SET RAS1200MODE = FALSE\n");
     fprintf(out_, "@PJL SET RESOLUTION = %d\n",
@@ -110,10 +111,12 @@ void job::write_page_header() {
   fprintf(out_, "\033&l%dX",
           std::max(1, page_params_.num_copies));
 
-  fprintf(out_, "\033&u%dD",
-          page_params_.resolution);
-  fprintf(out_, "\033*t%dR",
-          page_params_.ras1200 ? 600 : page_params_.resolution);
+  if (!page_params_.ras1200) {
+    fprintf(out_, "\033&u%dD",
+            page_params_.resolution);
+    fprintf(out_, "\033*t%dR",
+            page_params_.resolution);
+  }
 
   if (page_params_.duplex || page_params_.tumble) {
     fputs("\033&l2S", out_);

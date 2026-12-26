@@ -119,6 +119,20 @@ const lest::test specification[] = {
     EXPECT(pjl_media_type("Recycled") == "RECYCLED");
     EXPECT(pjl_media_type("THIN") == "THIN");
   },
+
+  "HQ1200 header mirrors DCP-1610W",
+  [] {
+    page_params p = default_params();
+    p.resolution = 1200;
+    p.page_speed = 2;
+    p.ras1200 = true;
+    const std::string out = encode_one_page(p);
+    EXPECT(contains(out, "@PJL SET RESOLUTION = 1200\n"));
+    EXPECT(contains(out, "@PJL SET PAPERFEEDSPEED = FULL\n"));
+    EXPECT(!contains(out, "RAS1200MODE"));
+    EXPECT(!contains(out, "\033&u"));
+    EXPECT(!contains(out, "\033*t"));
+  },
 };
 
 int main() {
