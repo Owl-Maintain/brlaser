@@ -32,3 +32,11 @@ Scans: 600 dpi, 8-bit grayscale, A4, 4960x7013 px PNG, produced with
   - A few toner specks/faint marks appear on the sheet (not driver artifacts).
 - Note: this scan is on the same paper/toner/drum as the later baseline and
   fork prints, so comparisons are like-for-like.
+
+## Stock brlaser — queue `DCP1610W_brlaser` (upstream Owl-Maintain/brlaser master edf2770, built arm64)
+
+- Build: `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCUPS_FILTER_DIR=/Library/Printers/dcp1610w/Filter -DCUPS_PPD_DIR=/Library/Printers/PPDs/Contents/Resources`; `cmake --build build`; `ctest` 4/4 pass; `lipo -archs build/rastertobrlaser` = `arm64`.
+- Installed via `sudo tools/install-macos.sh` (filter `/Library/Printers/dcp1610w/Filter/rastertobrlaser`, PPD `Brother DCP-1610W brlaser.ppd`, queue `DCP1610W_brlaser`). `lpadmin` printed the standard CUPS deprecation warning; queue idle/enabled.
+- Job: `DCP1610W_brlaser-920` (72704 bytes), completed 2026-12-26 10:01:33 +0700.
+- Scan: `measurements/scans/baseline-stock-brlaser.png` (4960x7013, 8-bit gray PNG).
+- Observed in the 600 dpi scan/crop of the 6-10 pt rows: Sans 6-12 pt and Serif 6 pt are crisp and legible; stroke weight and edge appearance look very close to the Brother baseline at this zoom (slightly fuller strokes in some words, e.g. "brown"/"jumps"); gray rows, reversed text, hairlines and ruler all print. Detailed comparison reserved for `measurements/calibration.md` after the fork prints.
