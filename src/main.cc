@@ -134,10 +134,24 @@ page_params build_page_params(const cups_page_header2_t &header) {
 }
 
 halftone_options options_from_header(const cups_page_header2_t &header) {
-  if (header.cupsInteger[13] == 1) {
-    return halftone_options::graphics_default();
+  switch (header.cupsInteger[13]) {
+    case 1:
+      return halftone_options::graphics_default();
+    case 2:
+      return header.cupsInteger[0] == 1
+          ? halftone_options::image_atkinson_default()
+          : halftone_options::image_blue_noise_default();
+    case 3:
+      return header.cupsInteger[1] == 1
+          ? halftone_options::diagram_clustered_default()
+          : halftone_options::diagram_blue_noise_default();
+    case 4:
+      return halftone_options::smooth_gradients_default();
+    case 5:
+      return halftone_options::high_contrast_default();
+    default:
+      return halftone_options::text_default();
   }
-  return halftone_options::text_default();
 }
 
 bool supported_format(const cups_page_header2_t &header) {

@@ -97,4 +97,64 @@ set -e
 grep -q 'PAGE: 1 1' "$TMP/err_two" || { echo "case8: missing page 1"; cat "$TMP/err_two"; exit 1; }
 grep -q 'PAGE: 2 1' "$TMP/err_two" || { echo "case8: missing page 2"; cat "$TMP/err_two"; exit 1; }
 
+# Case 9: Image blue noise vs Atkinson produce different output.
+"$MKRAST" "$TMP/img_bn.raster" 128 32 128 8 2 0 0 1 0 0
+"$MKRAST" "$TMP/img_at.raster" 128 32 128 8 2 0 0 1 1 0
+set +e
+"$FILTER" 1 tester job 1 "" "$TMP/img_bn.raster" > "$TMP/out_img_bn.prn" 2> "$TMP/err_img_bn"
+rc_bn=$?
+"$FILTER" 1 tester job 1 "" "$TMP/img_at.raster" > "$TMP/out_img_at.prn" 2> "$TMP/err_img_at"
+rc_at=$?
+set -e
+[ "$rc_bn" -eq 0 ] && grep -q 'PAGE: 1 1' "$TMP/err_img_bn" || { echo "case9: Image BlueNoise failed"; cat "$TMP/err_img_bn"; exit 1; }
+[ "$rc_at" -eq 0 ] && grep -q 'PAGE: 1 1' "$TMP/err_img_at" || { echo "case9: Image Atkinson failed"; cat "$TMP/err_img_at"; exit 1; }
+if cmp -s "$TMP/out_img_bn.prn" "$TMP/out_img_at.prn"; then
+  echo "case9: Image dithers identical"; exit 1
+fi
+
+# Case 10: HighContrast (hard threshold) differs from TextSharp on gray 125.
+"$MKRAST" "$TMP/hc.raster" 64 16 125 8 5 0 0 1
+"$MKRAST" "$TMP/tc.raster" 64 16 125 8 0 0 0 1
+set +e
+"$FILTER" 1 tester job 1 "" "$TMP/hc.raster" > "$TMP/out_hc.prn" 2> "$TMP/err_hc"
+rc_hc=$?
+"$FILTER" 1 tester job 1 "" "$TMP/tc.raster" > "$TMP/out_tc.prn" 2> "$TMP/err_tc"
+rc_tc=$?
+set -e
+[ "$rc_hc" -eq 0 ] && grep -q 'PAGE: 1 1' "$TMP/err_hc" || { echo "case10: HighContrast failed"; cat "$TMP/err_hc"; exit 1; }
+[ "$rc_tc" -eq 0 ] && grep -q 'PAGE: 1 1' "$TMP/err_tc" || { echo "case10: TextSharp failed"; cat "$TMP/err_tc"; exit 1; }
+if cmp -s "$TMP/out_hc.prn" "$TMP/out_tc.prn"; then
+  echo "case10: HighContrast identical to TextSharp"; exit 1
+fi
+
+# Case 11: SmoothGradients (gamma 1.3) differs from Diagram clustered (gamma 1.0).
+"$MKRAST" "$TMP/smooth.raster" 64 32 128 8 4 0 0 1
+"$MKRAST" "$TMP/diag_cl.raster" 64 32 128 8 3 0 0 1 0 1
+set +e
+"$FILTER" 1 tester job 1 "" "$TMP/smooth.raster" > "$TMP/out_smooth.prn" 2> "$TMP/err_smooth"
+rc_sm=$?
+"$FILTER" 1 tester job 1 "" "$TMP/diag_cl.raster" > "$TMP/out_diag_cl.prn" 2> "$TMP/err_diag_cl"
+rc_dc=$?
+set -e
+[ "$rc_sm" -eq 0 ] && grep -q 'PAGE: 1 1' "$TMP/err_smooth" || { echo "case11: SmoothGradients failed"; cat "$TMP/err_smooth"; exit 1; }
+[ "$rc_dc" -eq 0 ] && grep -q 'PAGE: 1 1' "$TMP/err_diag_cl" || { echo "case11: Diagram clustered failed"; cat "$TMP/err_diag_cl"; exit 1; }
+if cmp -s "$TMP/out_smooth.prn" "$TMP/out_diag_cl.prn"; then
+  echo "case11: SmoothGradients identical to Diagram clustered"; exit 1
+fi
+
+# Case 12: Diagram blue noise vs clustered dot differ.
+"$MKRAST" "$TMP/diag_bn.raster" 128 32 128 8 3 0 0 1 0 0
+"$MKRAST" "$TMP/diag_cl2.raster" 128 32 128 8 3 0 0 1 0 1
+set +e
+"$FILTER" 1 tester job 1 "" "$TMP/diag_bn.raster" > "$TMP/out_diag_bn.prn" 2> "$TMP/err_diag_bn"
+rc_bn2=$?
+"$FILTER" 1 tester job 1 "" "$TMP/diag_cl2.raster" > "$TMP/out_diag_cl2.prn" 2> "$TMP/err_diag_cl2"
+rc_dc2=$?
+set -e
+[ "$rc_bn2" -eq 0 ] && grep -q 'PAGE: 1 1' "$TMP/err_diag_bn" || { echo "case12: Diagram BlueNoise failed"; cat "$TMP/err_diag_bn"; exit 1; }
+[ "$rc_dc2" -eq 0 ] && grep -q 'PAGE: 1 1' "$TMP/err_diag_cl2" || { echo "case12: Diagram ClusteredDot failed"; cat "$TMP/err_diag_cl2"; exit 1; }
+if cmp -s "$TMP/out_diag_bn.prn" "$TMP/out_diag_cl2.prn"; then
+  echo "case12: Diagram screens identical"; exit 1
+fi
+
 echo "test_8bit_e2e: OK"

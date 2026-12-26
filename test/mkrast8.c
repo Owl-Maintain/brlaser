@@ -1,8 +1,9 @@
 /* Test helper: write a 600 dpi CUPS raster with uniform gray rows.
  * Usage: mkrast8 <out.raster> <width> <height> <gray 0-255> [bits=8]
- *                [int13=0] [int14=0] [int15=0] [pages=1]
- * int13 selects Graphics (1) vs TextSharp (0), int14/int15 set the
- * LESSPAPERCURL / FIXINTENSITYUP header integers, pages repeats the page.
+ *                [int13=0] [int14=0] [int15=0] [pages=1] [int0=0] [int1=0]
+ * int13 selects the print preset, int14/int15 set the LESSPAPERCURL /
+ * FIXINTENSITYUP header integers, pages repeats the page, int0 selects the
+ * Image dither and int1 the Diagram screen.
  */
 #include <cups/raster.h>
 #include <cups/cups.h>
@@ -14,7 +15,7 @@
 
 int main(int argc, char **argv) {
   if (argc < 5) {
-    fprintf(stderr, "usage: mkrast8 <out.raster> <width> <height> <gray> [bits=8] [int13] [int14] [int15] [pages]\n");
+    fprintf(stderr, "usage: mkrast8 <out.raster> <width> <height> <gray> [bits=8] [int13] [int14] [int15] [pages] [int0] [int1]\n");
     return 2;
   }
   const char *path = argv[1];
@@ -26,6 +27,8 @@ int main(int argc, char **argv) {
   unsigned int14 = argc > 7 ? (unsigned)strtoul(argv[7], NULL, 10) : 0;
   unsigned int15 = argc > 8 ? (unsigned)strtoul(argv[8], NULL, 10) : 0;
   unsigned pages = argc > 9 ? (unsigned)strtoul(argv[9], NULL, 10) : 1;
+  unsigned int0 = argc > 10 ? (unsigned)strtoul(argv[10], NULL, 10) : 0;
+  unsigned int1 = argc > 11 ? (unsigned)strtoul(argv[11], NULL, 10) : 0;
   if (width == 0 || height == 0 || gray > 255 || (bits != 8 && bits != 1) || pages == 0) {
     fprintf(stderr, "mkrast8: invalid arguments\n");
     return 2;
@@ -60,6 +63,8 @@ int main(int argc, char **argv) {
   strncpy(h.MediaType, "Plain", sizeof(h.MediaType) - 1);
   h.cupsMediaType = 1;
   strncpy(h.cupsPageSizeName, "iso_a4_210x297mm", sizeof(h.cupsPageSizeName) - 1);
+  h.cupsInteger[0] = int0;
+  h.cupsInteger[1] = int1;
   h.cupsInteger[13] = int13;
   h.cupsInteger[14] = int14;
   h.cupsInteger[15] = int15;
