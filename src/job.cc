@@ -18,9 +18,25 @@
 #include "job.h"
 #include <assert.h>
 #include <algorithm>
+#include <cctype>
 #include <vector>
 #include "line.h"
 #include "block.h"
+
+std::string pjl_media_type(const std::string &media_type) {
+  std::string lower;
+  lower.reserve(media_type.size());
+  for (char c : media_type) {
+    lower.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
+  }
+  if (lower == "plain") {
+    return "REGULAR";
+  }
+  if (lower == "recycled") {
+    return "RECYCLED";
+  }
+  return media_type;
+}
 
 
 job::job(FILE *out, const std::string &job_name)
@@ -57,8 +73,9 @@ void job::end_job() {
 void job::write_page_header() {
   fprintf(out_, "\033%%-12345X@PJL\n");
   if (page_params_.ras1200) {
-    fprintf(out_, "@PJL SET RAS1200MODE = TRUE\n");
-    fprintf(out_, "@PJL SET RESOLUTION = 600\n");
+    // DCP-1610W HQ1200 (2400x600): mirrors Brother's own filter output.
+    fprintf(out_, "@PJL SET RESOLUTION = 1200\n");
+    fprintf(out_, "@PJL SET PAPERFEEDSPEED = FULL\n");
   } else {
     fprintf(out_, "@PJL SET RAS1200MODE = FALSE\n");
     fprintf(out_, "@PJL SET RESOLUTION = %d\n",
@@ -70,10 +87,16 @@ void job::write_page_header() {
   }
   fprintf(out_, "@PJL SET ECONOMODE = %s\n",
           page_params_.economode ? "ON" : "OFF");
+  fprintf(out_, "@PJL SET LESSPAPERCURL=%s\n",
+          page_params_.less_paper_curl ? "ON" : "OFF");
+  fprintf(out_, "@PJL SET FIXINTENSITYUP=%s\n",
+          page_params_.fix_intensity ? "ON" : "OFF");
+  fprintf(out_, "@PJL SET TRANSFERLEVELUP=ON\n");
+  fprintf(out_, "@PJL TRANSFERLEVEL=0\n");
   fprintf(out_, "@PJL SET SOURCETRAY = %s\n",
           page_params_.sourcetray.c_str());
-  fprintf(out_, "@PJL SET MEDIATYPE = %s\n",
-          page_params_.mediatype.c_str());
+  fprintf(out_, "@PJL SET MEDIATYPE=%s\n",
+          pjl_media_type(page_params_.mediatype).c_str());
   fprintf(out_, "@PJL SET DENSITY=%d\n",
           page_params_.density_adjust);
   fprintf(out_, "@PJL SET DEVBIASADJUST=%d\n",
@@ -88,10 +111,12 @@ void job::write_page_header() {
   fprintf(out_, "\033&l%dX",
           std::max(1, page_params_.num_copies));
 
-  fprintf(out_, "\033&u%dD",
-          page_params_.resolution);
-  fprintf(out_, "\033*t%dR",
-          page_params_.ras1200 ? 600 : page_params_.resolution);
+  if (!page_params_.ras1200) {
+    fprintf(out_, "\033&u%dD",
+            page_params_.resolution);
+    fprintf(out_, "\033*t%dR",
+            page_params_.resolution);
+  }
 
   if (page_params_.duplex || page_params_.tumble) {
     fputs("\033&l2S", out_);

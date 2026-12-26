@@ -31,6 +31,8 @@ struct page_params {
   bool duplex;
   bool tumble;
   bool economode;
+  bool less_paper_curl;
+  bool fix_intensity;
   int density_adjust;
   std::string sourcetray;
   std::string mediatype;
@@ -44,12 +46,19 @@ struct page_params {
       && duplex == o.duplex
       && tumble == o.tumble
       && economode == o.economode
+      && less_paper_curl == o.less_paper_curl
+      && fix_intensity == o.fix_intensity
       && density_adjust == o.density_adjust
       && sourcetray == o.sourcetray
       && mediatype == o.mediatype
       && papersize == o.papersize;
   }
 };
+
+// Maps a CUPS raster media type name to the value Brother's own filter sends
+// in the @PJL SET MEDIATYPE line (measured: Plain -> REGULAR, Recycled ->
+// RECYCLED); other names pass through unchanged.
+std::string pjl_media_type(const std::string &media_type);
 
 class job {
  public:

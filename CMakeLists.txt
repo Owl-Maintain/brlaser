@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.10)
 project(Owl-Maintain/brlaser CXX)
+enable_language(C)
 set(BRLASER_VERSION "6.2.8")
 
 if (NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
@@ -187,26 +188,37 @@ configure_file(
 
 include_directories("${PROJECT_BINARY_DIR}")
 
-add_executable(rastertobrlaser src/main.cc src/job.cc src/line.cc src/debug.cc)
+add_executable(rastertobrlaser src/main.cc src/job.cc src/line.cc src/debug.cc src/halftone.cc)
 target_compile_options(rastertobrlaser PRIVATE ${CUPS_CFLAGS})
 target_link_libraries(rastertobrlaser ${CUPS_LIBS})
 target_link_libraries(rastertobrlaser ${CUPS_LDFLAGS})
 
-add_executable(brdecode EXCLUDE_FROM_ALL src/brdecode.cc)
+add_executable(brdecode src/brdecode.cc)
 add_executable(test_lest test/test_lest.cc)
 add_executable(test_line test/test_line.cc src/line.cc)
 add_executable(test_block test/test_block.cc)
 add_executable(test_job test/test_job.cc src/job.cc src/line.cc)
+add_executable(test_halftone test/test_halftone.cc src/halftone.cc)
+add_executable(mkrast8 test/mkrast8.c)
+target_link_libraries(mkrast8 ${CUPS_LIBS})
+add_executable(test_screens test/test_screens.cc)
+add_executable(test_ppd test/test_ppd.cc)
+target_link_libraries(test_ppd ${CUPS_LIBS})
+add_executable(gen_screens EXCLUDE_FROM_ALL tools/gen_screens.cc)
 
 enable_testing()
 add_test(test_lest test_lest)
 add_test(test_line test_line)
 add_test(test_block test_block)
 add_test(test_job test_job)
+add_test(test_halftone test_halftone)
+add_test(test_screens test_screens)
+add_test(NAME test_ppd COMMAND test_ppd ${CMAKE_BINARY_DIR}/ppd/br1610.ppd)
+add_test(NAME test_8bit_e2e COMMAND bash ${CMAKE_SOURCE_DIR}/test/test_8bit_e2e.sh $<TARGET_FILE:rastertobrlaser> $<TARGET_FILE:mkrast8> ${CMAKE_BINARY_DIR} $<TARGET_FILE:brdecode>)
 
 # Autotools-style "make check" command
 add_custom_target(check COMMAND ${CMAKE_CTEST_COMMAND})
-add_dependencies(check test_lest test_line test_block test_job)
+add_dependencies(check test_lest test_line test_block test_job test_halftone test_screens mkrast8 brdecode)
 
 
 # Installation

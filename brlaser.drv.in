@@ -43,9 +43,9 @@ Filter application/vnd.cups-raster 33 rastertobrlaser
 
 Option Resolution PickOne AnySetup 10
   // Choice "300dpi/300 DPI" "<</HWResolution[300 300]/cupsColorSpace 3/cupsBitsPerColor 1/cupsRowCount 0/cupsRowFeed 0/cupsRowStep 0>>setpagedevice"
-  *Choice "600dpi/600 DPI" "<</HWResolution[600 600]/cupsColorSpace 3/cupsBitsPerColor 1/cupsRowCount 0/cupsRowFeed 0/cupsRowStep 0>>setpagedevice"
+  *Choice "600dpi/600 DPI" "<</HWResolution[600 600]/cupsColorSpace 3/cupsBitsPerColor 8/cupsRowCount 0/cupsRowFeed 0/cupsRowStep 0>>setpagedevice"
   // Choice "1200dpi/1200 DPI" "<</HWResolution[1200 1200]/cupsColorSpace 3/cupsBitsPerColor 1/cupsRowCount 0/cupsRowFeed 0/cupsRowStep 0>>setpagedevice"
-  Choice "1200x600dpi/HQ1200 (1200x600dpi)" "<</HWResolution[1200 1200]/cupsColorSpace 3/cupsBitsPerColor 1/cupsRowCount 0/cupsRowFeed 0/cupsRowStep 0/cupsInteger12 2>>setpagedevice"
+  Choice "1200x600dpi/HQ1200 (1200x600dpi)" "<</HWResolution[1200 1200]/cupsColorSpace 3/cupsBitsPerColor 8/cupsRowCount 0/cupsRowFeed 0/cupsRowStep 0/cupsInteger12 2>>setpagedevice"
   // Choice "2400x600dpi/HQ1200 (2400x600dpi)" "<</HWResolution[1200 1200]/cupsColorSpace 3/cupsBitsPerColor 1/cupsRowCount 0/cupsRowFeed 0/cupsRowStep 0/cupsInteger12 1>>setpagedevice"
 
 // Supported page sizes.
@@ -99,6 +99,30 @@ Option "brlaserDensityAdjust/Toner Density" PickOne AnySetup 10
   Choice "104/+4 (darker)" "<</cupsInteger11 104>>setpagedevice"
   Choice "105/+5 (darker)" "<</cupsInteger11 105>>setpagedevice"
   Choice "106/+6 (darker)" "<</cupsInteger11 106>>setpagedevice"
+
+Option "brlaserQuality/Print Mode" PickOne AnySetup 10
+  *Choice "TextSharp/Text (sharp)" "<</cupsInteger13 0>>setpagedevice"
+  Choice "Graphics/Graphics (smooth)" "<</cupsInteger13 1>>setpagedevice"
+  Choice "Image/Image" "<</cupsInteger13 2>>setpagedevice"
+  Choice "Diagram/Diagram (HQ1200)" "<</HWResolution[1200 1200]/cupsInteger12 2/cupsInteger13 3>>setpagedevice"
+  Choice "SmoothGradients/Smooth gradients" "<</cupsInteger13 4>>setpagedevice"
+  Choice "HighContrast/High contrast" "<</cupsInteger13 5>>setpagedevice"
+
+Option "brlaserImageDither/Image dithering" PickOne AnySetup 10
+  *Choice "BlueNoise/Blue noise" "<</cupsInteger0 0>>setpagedevice"
+  Choice "Atkinson/Atkinson diffusion" "<</cupsInteger0 1>>setpagedevice"
+
+Option "brlaserDiagramScreen/Diagram screening" PickOne AnySetup 10
+  *Choice "BlueNoise/Blue noise" "<</cupsInteger1 0>>setpagedevice"
+  Choice "ClusteredDot/Clustered dot" "<</cupsInteger1 1>>setpagedevice"
+
+Option "brlaserLessPaperCurl/Reduce Paper Curl" Boolean AnySetup 10
+  *Choice False/Off "<</cupsInteger14 0>>setpagedevice"
+  Choice True/On "<</cupsInteger14 1>>setpagedevice"
+
+Option "brlaserFixIntensity/Improve Toner Fixing" Boolean AnySetup 10
+  *Choice False/Off "<</cupsInteger15 0>>setpagedevice"
+  Choice True/On "<</cupsInteger15 1>>setpagedevice"
 
 {
   ModelName "Test Driver"
