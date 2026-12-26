@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.10)
 project(Owl-Maintain/brlaser CXX)
+enable_language(C)
 set(BRLASER_VERSION "6.2.8")
 
 if (NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
@@ -187,7 +188,7 @@ configure_file(
 
 include_directories("${PROJECT_BINARY_DIR}")
 
-add_executable(rastertobrlaser src/main.cc src/job.cc src/line.cc src/debug.cc)
+add_executable(rastertobrlaser src/main.cc src/job.cc src/line.cc src/debug.cc src/halftone.cc)
 target_compile_options(rastertobrlaser PRIVATE ${CUPS_CFLAGS})
 target_link_libraries(rastertobrlaser ${CUPS_LIBS})
 target_link_libraries(rastertobrlaser ${CUPS_LDFLAGS})
@@ -198,6 +199,8 @@ add_executable(test_line test/test_line.cc src/line.cc)
 add_executable(test_block test/test_block.cc)
 add_executable(test_job test/test_job.cc src/job.cc src/line.cc)
 add_executable(test_halftone test/test_halftone.cc src/halftone.cc)
+add_executable(mkrast8 test/mkrast8.c)
+target_link_libraries(mkrast8 ${CUPS_LIBS})
 
 enable_testing()
 add_test(test_lest test_lest)
@@ -205,10 +208,11 @@ add_test(test_line test_line)
 add_test(test_block test_block)
 add_test(test_job test_job)
 add_test(test_halftone test_halftone)
+add_test(NAME test_8bit_e2e COMMAND bash ${CMAKE_SOURCE_DIR}/test/test_8bit_e2e.sh $<TARGET_FILE:rastertobrlaser> $<TARGET_FILE:mkrast8> ${CMAKE_BINARY_DIR})
 
 # Autotools-style "make check" command
 add_custom_target(check COMMAND ${CMAKE_CTEST_COMMAND})
-add_dependencies(check test_lest test_line test_block test_job test_halftone)
+add_dependencies(check test_lest test_line test_block test_job test_halftone mkrast8)
 
 
 # Installation

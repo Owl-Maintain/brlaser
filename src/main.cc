@@ -28,6 +28,7 @@
 #include "config.h"
 #include "job.h"
 #include "debug.h"
+#include "halftone.h"
 
 #ifndef O_BINARY
 #define O_BINARY 0
@@ -130,6 +131,52 @@ page_params build_page_params(const cups_page_header2_t &header) {
   return p;
 }
 
+halftone_options options_from_header(const cups_page_header2_t &header) {
+  if (header.cupsInteger[13] == 1) {
+    return halftone_options::graphics_default();
+  }
+  return halftone_options::text_default();
+}
+
+bool supported_format(const cups_page_header2_t &header) {
+  const bool one_bit = header.cupsBitsPerPixel == 1
+      && header.cupsBitsPerColor == 1
+      && header.cupsNumColors == 1
+      && header.cupsBytesPerLine <= 10000;
+  const bool gray8 = header.cupsBitsPerColor == 8
+      && header.cupsBitsPerPixel == 8
+      && header.cupsNumColors == 1
+      && header.cupsColorSpace == CUPS_CSPACE_K
+      && header.cupsBytesPerLine >= header.cupsWidth;
+  return one_bit || gray8;
+}
+
+struct gray8_state {
+  row_converter *converter;
+  size_t raw_bytes;
+};
+
+gray8_state g_gray8 = {nullptr, 0};
+std::vector<uint8_t> g_raw_row;
+
+bool next_line_gray8(std::vector<uint8_t> &buf) {
+  if (interrupted) {
+    return false;
+  }
+  if (g_raw_row.size() != g_gray8.raw_bytes) {
+    g_raw_row.resize(g_gray8.raw_bytes);
+  }
+  if (cupsRasterReadPixels(ras, g_raw_row.data(), g_raw_row.size()) != g_raw_row.size()) {
+    return false;
+  }
+  const std::vector<uint8_t> &packed = g_gray8.converter->convert(g_raw_row.data());
+  if (buf.size() != packed.size()) {
+    buf.resize(packed.size());
+  }
+  std::copy(packed.begin(), packed.end(), buf.begin());
+  return true;
+}
+
 }  // namespace
 
 
@@ -178,10 +225,7 @@ int main(int argc, char *argv[]) {
     job job(stdout, ascii_job_name(job_id, job_user, job_name));
     cups_page_header2_t header;
     while (!interrupted && cupsRasterReadHeader2(ras, &header)) {
-      if (header.cupsBitsPerPixel != 1
-          || header.cupsBitsPerColor != 1
-          || header.cupsNumColors != 1
-          || header.cupsBytesPerLine > 10000) {
+      if (!supported_format(header)) {
         fprintf(stderr, "ERROR: " PACKAGE ": Page %d: Bogus raster data.\n", job.pages() + 1);
         dump_page_header(header);
         return 1;
@@ -190,10 +234,17 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "DEBUG: " PACKAGE ": Page header of first page\n");
         dump_page_header(header);
       }
-      job.encode_page(build_page_params(header),
-                      header.cupsHeight,
-                      header.cupsBytesPerLine,
-                      next_line);
+      const page_params params = build_page_params(header);
+      if (header.cupsBitsPerPixel == 8) {
+        row_converter conv(header.cupsWidth, options_from_header(header));
+        g_gray8.converter = &conv;
+        g_gray8.raw_bytes = header.cupsBytesPerLine;
+        g_raw_row.clear();
+        job.encode_page(params, header.cupsHeight, conv.output_bytes(), next_line_gray8);
+        g_gray8.converter = nullptr;
+      } else {
+        job.encode_page(params, header.cupsHeight, header.cupsBytesPerLine, next_line);
+      }
       fprintf(stderr, "PAGE: %d %d\n", job.pages(), header.NumCopies);
     }
 
