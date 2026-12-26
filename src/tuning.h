@@ -21,9 +21,10 @@ constexpr unsigned kTextThreshold = 128;
 constexpr double kGraphicsGamma = 1.0;
 
 // Smooth gradients mode: dot-gain compensation gamma applied before the
-// clustered-dot screen (higher = lighter midtones). Initial value from prior
-// art; calibrated on the DCP-1610W in Task 6.
-constexpr double kSmoothGamma = 1.3;
+// clustered-dot screen (higher = lighter midtones). Initial value 1.3 from
+// prior art; calibrated 2026-12-26 on the DCP-1610W from ramp-g13 scans
+// (measured mean abs error 7.9 points at 1.3; fitted 1.40).
+constexpr double kSmoothGamma = 1.40;
 
 }  // namespace tuning
 
