@@ -149,7 +149,10 @@ bool supported_format(const cups_page_header2_t &header) {
       && header.cupsBitsPerPixel == 8
       && header.cupsNumColors == 1
       && header.cupsColorSpace == CUPS_CSPACE_K
-      && header.cupsBytesPerLine >= header.cupsWidth;
+      && header.cupsWidth > 0
+      && header.cupsWidth <= 32768
+      && header.cupsBytesPerLine >= header.cupsWidth
+      && header.cupsBytesPerLine <= 32768;
   return one_bit || gray8;
 }
 

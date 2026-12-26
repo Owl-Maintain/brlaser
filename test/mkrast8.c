@@ -1,5 +1,8 @@
-/* Test helper: write a one-page 600 dpi CUPS raster with uniform gray rows.
+/* Test helper: write a 600 dpi CUPS raster with uniform gray rows.
  * Usage: mkrast8 <out.raster> <width> <height> <gray 0-255> [bits=8]
+ *                [int13=0] [int14=0] [int15=0] [pages=1]
+ * int13 selects Graphics (1) vs TextSharp (0), int14/int15 set the
+ * LESSPAPERCURL / FIXINTENSITYUP header integers, pages repeats the page.
  */
 #include <cups/raster.h>
 #include <cups/cups.h>
@@ -11,7 +14,7 @@
 
 int main(int argc, char **argv) {
   if (argc < 5) {
-    fprintf(stderr, "usage: mkrast8 <out.raster> <width> <height> <gray> [bits=8]\n");
+    fprintf(stderr, "usage: mkrast8 <out.raster> <width> <height> <gray> [bits=8] [int13] [int14] [int15] [pages]\n");
     return 2;
   }
   const char *path = argv[1];
@@ -19,7 +22,11 @@ int main(int argc, char **argv) {
   unsigned height = (unsigned)strtoul(argv[3], NULL, 10);
   unsigned gray = (unsigned)strtoul(argv[4], NULL, 10);
   unsigned bits = argc > 5 ? (unsigned)strtoul(argv[5], NULL, 10) : 8;
-  if (width == 0 || height == 0 || gray > 255 || (bits != 8 && bits != 1)) {
+  unsigned int13 = argc > 6 ? (unsigned)strtoul(argv[6], NULL, 10) : 0;
+  unsigned int14 = argc > 7 ? (unsigned)strtoul(argv[7], NULL, 10) : 0;
+  unsigned int15 = argc > 8 ? (unsigned)strtoul(argv[8], NULL, 10) : 0;
+  unsigned pages = argc > 9 ? (unsigned)strtoul(argv[9], NULL, 10) : 1;
+  if (width == 0 || height == 0 || gray > 255 || (bits != 8 && bits != 1) || pages == 0) {
     fprintf(stderr, "mkrast8: invalid arguments\n");
     return 2;
   }
@@ -53,12 +60,9 @@ int main(int argc, char **argv) {
   strncpy(h.MediaType, "Plain", sizeof(h.MediaType) - 1);
   h.cupsMediaType = 1;
   strncpy(h.cupsPageSizeName, "iso_a4_210x297mm", sizeof(h.cupsPageSizeName) - 1);
-  if (!cupsRasterWriteHeader2(r, &h)) {
-    fprintf(stderr, "mkrast8: write header failed\n");
-    cupsRasterClose(r);
-    close(fd);
-    return 1;
-  }
+  h.cupsInteger[13] = int13;
+  h.cupsInteger[14] = int14;
+  h.cupsInteger[15] = int15;
   unsigned char *row = (unsigned char *)malloc(h.cupsBytesPerLine);
   if (!row) {
     cupsRasterClose(r);
@@ -66,13 +70,22 @@ int main(int argc, char **argv) {
     return 1;
   }
   memset(row, bits == 1 ? (gray >= 128 ? 0xFF : 0x00) : (int)gray, h.cupsBytesPerLine);
-  for (unsigned y = 0; y < height; ++y) {
-    if (!cupsRasterWritePixels(r, row, h.cupsBytesPerLine)) {
-      fprintf(stderr, "mkrast8: write pixels failed\n");
+  for (unsigned p = 0; p < pages; ++p) {
+    if (!cupsRasterWriteHeader2(r, &h)) {
+      fprintf(stderr, "mkrast8: write header failed\n");
       free(row);
       cupsRasterClose(r);
       close(fd);
       return 1;
+    }
+    for (unsigned y = 0; y < height; ++y) {
+      if (!cupsRasterWritePixels(r, row, h.cupsBytesPerLine)) {
+        fprintf(stderr, "mkrast8: write pixels failed\n");
+        free(row);
+        cupsRasterClose(r);
+        close(fd);
+        return 1;
+      }
     }
   }
   free(row);

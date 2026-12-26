@@ -18,6 +18,7 @@
 #ifndef HALFTONE_H
 #define HALFTONE_H
 
+#include <stddef.h>
 #include <stdint.h>
 #include <vector>
 #include "tuning.h"
@@ -50,7 +51,9 @@ class row_converter {
 
   void reset_page();
 
-  unsigned output_bytes() const { return (width_px_ + 7) / 8; }
+  unsigned output_bytes() const {
+    return static_cast<unsigned>((static_cast<size_t>(width_px_) + 7) / 8);
+  }
 
  private:
   void convert_text(const uint8_t *gray_row);

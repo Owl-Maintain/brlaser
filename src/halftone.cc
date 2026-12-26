@@ -45,10 +45,10 @@ halftone_options halftone_options::graphics_default() {
 row_converter::row_converter(unsigned width_px, const halftone_options &options)
     : width_px_(width_px),
       options_(options),
-      out_((width_px + 7) / 8, 0),
+      out_((static_cast<size_t>(width_px) + 7) / 8, 0),
       lut_(256, 0),
-      cur_err_(width_px + 2, 0),
-      next_err_(width_px + 2, 0),
+      cur_err_(static_cast<size_t>(width_px) + 2, 0),
+      next_err_(static_cast<size_t>(width_px) + 2, 0),
       reverse_(false) {
   const double gamma = options_.gamma > 0.0 ? options_.gamma : 1.0;
   for (int v = 0; v < 256; ++v) {
