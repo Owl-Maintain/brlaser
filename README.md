@@ -1,3 +1,76 @@
+DCP-1610W sharp-text fork (macOS arm64)
+=======================================
+
+This fork of Owl-Maintain/brlaser adds a native Apple-silicon (arm64) CUPS
+driver for the Brother DCP-1610W on macOS 27, with a Text (sharp) mode tuned
+for crisp text. It replaces Brother's x86_64-only driver (which needs Rosetta
+2 and stops working on Apple silicon once Rosetta is removed) and does not
+require Rosetta.
+
+The DCP-1610W is host-based (PJL/HBP) and does not support AirPrint/IPP
+Everywhere, so a PPD/filter driver is still required.
+
+Build (macOS, Xcode Command Line Tools)
+---------------------------------------
+    brew install cmake
+    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+      -DCUPS_FILTER_DIR=/Library/Printers/dcp1610w/Filter \
+      -DCUPS_PPD_DIR=/Library/Printers/PPDs/Contents/Resources
+    cmake --build build
+    ctest --test-dir build --output-on-failure
+
+Install (needs administrator password; creates queue DCP1610W_brlaser)
+-----------------------------------------------------------------------
+    sudo tools/install-macos.sh
+
+The script installs `/Library/Printers/dcp1610w/Filter/rastertobrlaser`
+(ad-hoc signed) and the PPD `Brother DCP-1610W brlaser.ppd`, validates it with
+`cupstestppd`, and creates/refreshes the queue `DCP1610W_brlaser` pointing at
+the printer's dnssd `_pdl-datastream` service. The existing
+`Brother_DCP_1610W_series` queue is left untouched as a fallback.
+
+Print mode and quality options
+------------------------------
+The PPD requests 8-bit grayscale raster from macOS and the filter performs the
+1-bit conversion itself:
+
+* `brlaserQuality` (Print Mode): `TextSharp` (default) - horizontal unsharp,
+  tone curve (gamma 0.9), clean threshold, no dither: crisp edges for text.
+  `Graphics` - Floyd-Steinberg error diffusion for photos/gray content. In
+  Text mode light gray text (e.g. 25% coverage) is dropped and 50%+ prints
+  solid; use Graphics when gray content matters.
+* `Resolution`: 600 dpi default, 1200x600 HQ1200 choice (unchanged upstream
+  behavior; HQ1200 not validated in this fork - see limitations).
+* `brlaserEconomode` (Toner save), `brlaserDensityAdjust` (Toner Density),
+  MediaType, PageSize, InputSlot.
+* `brlaserLessPaperCurl` (Reduce Paper Curl) and `brlaserFixIntensity`
+  (Improve Toner Fixing) map to Brother's `@PJL SET LESSPAPERCURL` and
+  `@PJL SET FIXINTENSITYUP`.
+
+Example: `lp -d DCP1610W_brlaser -o brlaserQuality=Graphics file.pdf`
+
+Calibration
+-----------
+`measurements/baseline.md` and `measurements/calibration.md` record printed and
+scanned comparisons (600 dpi scans via `tools/scan-page.m` with ImageCaptureCore)
+against Brother's driver and stock brlaser. `tools/make-test-sheet.swift` /
+`tools/build-test-sheet.sh` generate the typography test sheet. Tuning defaults
+live in `src/tuning.h`.
+
+Limitations
+-----------
+* No toner/status monitor reporting and no `application/vnd.cups-command`
+  filter; scanning still uses Brother's universal ICA driver
+  (`Brother Scanner.app`).
+* Manual duplex only (the printer has no automatic duplex unit), no AirPrint,
+  no color.
+* HQ1200 (1200x600) is left as upstream (known geometry issues upstream); only
+  600 dpi Text/Graphics modes were calibrated here.
+* GPL-2.0-or-later: if you redistribute a binary, provide the source.
+* CUPS warns that printer drivers/PPDs are deprecated; macOS 27 still supports
+  them. If a future macOS drops PPD drivers, the filter code can be wrapped in
+  a Printer Application instead.
+
 brlaser: Brother laser printer driver
 =====================================
 
