@@ -10,8 +10,11 @@ namespace tuning {
 
 // Text (sharp) mode: horizontal unsharp amount, tone-curve gamma and threshold.
 // Higher gamma = lighter midtones (thinner strokes); lower = darker/bolder.
+// Calibration round 1 (v1, gamma 1.0): crisp edges but ~5% lighter than the
+// Brother baseline (mean darkness 27.6 vs 29.1, dark pixels 9.5% vs 10.2%),
+// most visible in Sans 8/10/12 pt. Round 2: gamma 0.9 to restore stroke weight.
 constexpr double kTextSharpen = 0.5;
-constexpr double kTextGamma = 1.0;
+constexpr double kTextGamma = 0.9;
 constexpr unsigned kTextThreshold = 128;
 
 // Graphics (smooth) mode: tone-curve gamma before error diffusion.
